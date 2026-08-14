@@ -16,7 +16,7 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const supabase = (supabaseUrl && supabaseKey) ? createClient(supabaseUrl, supabaseKey) : null;
 
 /**
- * AI Insights Endpoint supporting Groq (gsk_...) and xAI Grok (xai-...) with Supabase Telemetry Data
+ * AI Insights Endpoint supporting Groq (gsk_...) with Supabase Telemetry Data
  */
 app.get('/api/ai-insights', async (req, res) => {
     try {
@@ -76,24 +76,32 @@ app.get('/api/ai-insights', async (req, res) => {
                         messages: [
                             {
                                 role: 'system',
-                                content: `You are the WeFixo Smart Factory AI Operations Engine. Analyze the factory telemetry JSON provided and output ONLY valid JSON matching this exact structure (no markdown fences, no explanatory text outside JSON):
+                                content: `You are the WeFixo Smart Factory AI Operations Engine. Carefully analyze the real-time factory telemetry JSON provided in the user prompt and generate dynamic operational insights. Return ONLY valid JSON matching this schema (no markdown fences, no explanatory text outside JSON):
 {
-  "summary": "52-Week annual demand forecasting, predictive machine failure modeling, and live Groq AI plant foresight.",
+  "summary": "1-sentence executive summary of factory health derived from the input telemetry",
   "badge": "${engineName} Active • Live Telemetry Analyzed",
   "cards": {
     "annualForecast": "7.37M",
-    "aiRecommendationsCount": 7,
-    "predictedFailuresCount": 2,
-    "inventoryRiskCount": 3
+    "aiRecommendationsCount": <total count of recommendations generated>,
+    "predictedFailuresCount": <total count of predicted machine failures>,
+    "inventoryRiskCount": <total count of inventory alerts>
   },
   "predictedFailures": [
-    { "machine": "Cooling Unit C2", "risk": "High Risk", "issue": "Likely compressor thermal stress predicted within 48 hours. Recommend schedule overhaul before Q2 peak." }
+    { 
+      "machine": "<exact name of machine from telemetry>", 
+      "risk": "<High Risk | Medium Risk | Low Risk>", 
+      "issue": "<detailed predictive failure analysis based on telemetry_temp, telemetry_vibration, or maintenance priority>" 
+    }
   ],
   "inventoryAlerts": [
-    { "item": "Sugar Syrup Concentrate", "level": "High Risk", "text": "Forecasted stockout in 3 days (Pre-surge prep required)" }
+    { 
+      "item": "<exact material name from telemetry>", 
+      "level": "<High Risk | Medium Risk | Low Risk>", 
+      "text": "<specific inventory warning based on available_qty vs reorder_level>" 
+    }
   ],
   "recommendations": [
-    "Pre-stage syrup for Line 2 to avoid a late shift bottleneck during Week 18 peak ramp up."
+    "<actionable operational recommendation for plant managers based on anomalies detected in the input JSON>"
   ]
 }`
                             },
@@ -128,11 +136,11 @@ app.get('/api/ai-insights', async (req, res) => {
         // 3. Fallback database-driven analysis if AI API is not called or fails
         if (!aiInsightsResult) {
             const predictedFailures = machines
-                .filter(m => (m.telemetry_temp && m.telemetry_temp > 75) || (m.telemetry_vibration && m.telemetry_vibration > 4.5) || m.status === 'UNDER_MAINTENANCE' || m.status === 'OFFLINE')
+                .filter(m => (m.telemetry_temp && m.telemetry_temp > 75) || (m.telemetry_vibration && m.telemetry_vibration > 4.5) || m.status === 'under_maintenance' || m.status === 'UNDER_MAINTENANCE')
                 .map(m => ({
                     machine: m.name,
                     risk: (m.telemetry_temp > 85 || m.telemetry_vibration > 6.0) ? "High Risk" : "Medium Risk",
-                    issue: `Telemetry anomaly: Temp ${m.telemetry_temp || 'N/A'}°C, Vibration ${m.telemetry_vibration || 'N/A'} mm/s. Running hours: ${m.running_hours || 0} hrs.`
+                    issue: `Telemetry anomaly detected: Temp ${m.telemetry_temp || 'N/A'}°C, Vibration ${m.telemetry_vibration || 'N/A'} mm/s. Running hours: ${m.running_hours || 0} hrs.`
                 }));
 
             const finalPredictedFailures = predictedFailures.length > 0 ? predictedFailures : [
